@@ -8,7 +8,7 @@ import Icon from 'react-native-vector-icons/FontAwesome'
 import md5 from 'md5'
 
 import { getApi } from '~/utils/api'
-import { CLIENT_NAME } from '~/utils/url'
+import { CLIENT_NAME, normalizeServerUrl } from '~/utils/url'
 import { useSetConfig } from '~/contexts/config'
 import { useSettings, useSetSettings } from '~/contexts/settings'
 import { useSongDispatch } from '~/contexts/song'
@@ -22,14 +22,6 @@ import OptionInput from '~/components/settings/OptionInput'
 import Player from '~/utils/player'
 import settingStyles from '~/styles/settings'
 import size from '~/styles/size'
-
-const LOCAL_HOST = /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|\[[0-9a-f:]+\]|[^/:]+\.(local|lan|home)(?=[:/]|$))/i
-
-const normalizeUrl = (value) => {
-	const address = value.trim().replace(/\/+$/, '')
-	if (!address || /^https?:\/\//i.test(address)) return address
-	return `${LOCAL_HOST.test(address) ? 'http' : 'https'}://${address}`
-}
 
 const AddServer = ({ navigation }) => {
 	const { t } = useTranslation()
@@ -55,7 +47,7 @@ const AddServer = ({ navigation }) => {
 	}
 
 	const connect = () => {
-		const uri = normalizeUrl(url)
+		const uri = normalizeServerUrl(url)
 		setUrl(uri)
 		const salt = Math.random().toString(36).substring(2, 15)
 

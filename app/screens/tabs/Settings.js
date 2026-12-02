@@ -8,6 +8,8 @@ import { useConfig } from '~/contexts/config'
 import { confirmAlert } from '~/utils/alert'
 import { useSetSettings, defaultSettings, useSettings } from '~/contexts/settings'
 import { useTheme } from '~/contexts/theme'
+import { isDowntifyReady } from '~/utils/downtify'
+import { getSyncSnapshot, isSyncAccountReady, loadAccountSync, subscribeSync } from '~/utils/accountSync'
 import ButtonMenu from '~/components/settings/ButtonMenu'
 import ButtonSwitch from '~/components/settings/ButtonSwitch'
 import mainStyles from '~/styles/main'
@@ -22,6 +24,13 @@ const Settings = ({ navigation }) => {
 	const theme = useTheme()
 	const setSettings = useSetSettings()
 	const setting = useSettings()
+	const [syncSnap, setSyncSnap] = React.useState(getSyncSnapshot)
+
+	React.useEffect(() => {
+		const unsub = subscribeSync(setSyncSnap)
+		loadAccountSync().then(setSyncSnap).catch(() => { })
+		return unsub
+	}, [])
 
 	return (
 		<ScreenBackground>
@@ -40,6 +49,24 @@ const Settings = ({ navigation }) => {
 					endText={config.query ? (config.name?.length ? config.name : t('Connected')) : t('Not connected')}
 					icon="server"
 					onPress={() => navigation.navigate('Connect')}
+				/>
+				<ButtonMenu
+					title={t("Account & Sync")}
+					endText={isSyncAccountReady(syncSnap.account) ? `${syncSnap.account.username} · ${syncSnap.device?.name || ''}` : (syncSnap.device?.name || t('Local'))}
+					icon="user-circle-o"
+					onPress={() => navigation.navigate('Settings/Account')}
+				/>
+				<ButtonMenu
+					title={t("Listening History")}
+					endText={syncSnap.history?.length ? `${syncSnap.history.length}` : ''}
+					icon="history"
+					onPress={() => navigation.navigate('ListeningHistory')}
+				/>
+				<ButtonMenu
+					title="Downtify (NAS)"
+					endText={isDowntifyReady(setting.downtify) ? (setting.downtify.username || t('Connected')) : t('Not connected')}
+					icon="cloud-download"
+					onPress={() => navigation.navigate('Settings/Downtify')}
 					isLast
 				/>
 			</View>

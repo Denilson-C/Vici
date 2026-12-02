@@ -14,8 +14,10 @@ import HorizontalQueue from '~/components/lists/HorizontalQueue'
 import HorizontalAlbums from '~/components/lists/HorizontalAlbums'
 import HorizontalArtists from '~/components/lists/HorizontalArtists'
 import HorizontalGenres from '~/components/lists/HorizontalGenres'
+import HorizontalHistory from '~/components/lists/HorizontalHistory'
 import HorizontalLBStat from '~/components/lists/HorizontalLBStat'
 import HorizontalPlaylists from '~/components/lists/HorizontalPlaylists'
+import { loadAccountSync, subscribeSync, syncHistoryNow } from '~/utils/accountSync'
 import mainStyles from '~/styles/main'
 import RadioList from '~/components/lists/RadioList'
 import size from '~/styles/size'
@@ -32,8 +34,15 @@ const HorizontalList = ({ refresh, id, enable }) => {
 	const section = React.useMemo(() => homeSections.find(s => s.id === id), [id])
 
 	React.useEffect(() => {
+		if (!enable || section?.type !== 'history') return
+		const unsub = subscribeSync((snap) => setList(snap.history))
+		loadAccountSync().then((snap) => setList(snap.history))
+		return unsub
+	}, [enable, section?.type])
+
+	React.useEffect(() => {
 		if (!enable) return
-		if (config.query) {
+		if (config.query || section?.type === 'history') {
 			getList()
 		}
 		return () => {
@@ -44,7 +53,7 @@ const HorizontalList = ({ refresh, id, enable }) => {
 	React.useEffect(() => {
 		if (!enable) return
 		if (!refresh) return
-		if (config.query) {
+		if (config.query || section?.type === 'history') {
 			getList()
 		}
 	}, [refresh])
@@ -76,7 +85,11 @@ const HorizontalList = ({ refresh, id, enable }) => {
 		let nquery = section.query ? section.query : ''
 
 		if (section.type == 'album') nquery += '&size=' + settings.sizeOfList
-		if (section.type == 'listenbrainz') {
+		if (section.type == 'history') {
+			const snap = await loadAccountSync()
+			setList(snap.history)
+			syncHistoryNow().then((synced) => setList(synced.history)).catch(() => { })
+		} else if (section.type == 'listenbrainz') {
 			if (!settings.listenBrainzUser) return setList('No ListenBrainz user set')
 			if (config.offline) return setList(null)
 			fetch(`https://api.listenbrainz.org/1/stats/user/${encodeURIComponent(settings.listenBrainzUser)}/listening-activity?range=this_week`, { mode: 'cors' })
@@ -106,15 +119,18 @@ const HorizontalList = ({ refresh, id, enable }) => {
 					alignItems: 'center',
 					width: '100%',
 				}}
-				disabled={!section.isShowAll}
-				onPress={() => { navigation.navigate('ShowAll', { section }) }}
+				disabled={!section.isShowAll && section.type !== 'history'}
+				onPress={() => {
+					if (section.type === 'history') navigation.navigate('ListeningHistory')
+					else navigation.navigate('ShowAll', { section })
+				}}
 			>
 				<Text numberOfLines={1} style={[mainStyles.titleSection(theme), {
 					flex: 1,
 					marginEnd: 0,
 				}]}>{t(`homeSection.${section.title}`)}</Text>
 				{
-					section.isShowAll && <Icon
+					(section.isShowAll || section.type === 'history') && <Icon
 						name='angle-right'
 						color={theme.secondaryText}
 						size={size.icon.medium}
@@ -123,6 +139,7 @@ const HorizontalList = ({ refresh, id, enable }) => {
 				}
 			</Pressable>
 			{section.type === 'queue' && <HorizontalQueue current={list.current} queue={list.entry} />}
+			{section.type === 'history' && <HorizontalHistory history={list} />}
 			{section.type === 'album' && <HorizontalAlbums albums={list} />}
 			{section.type === 'album_star' && <HorizontalAlbums albums={list} />}
 			{section.type === 'artist' && <HorizontalArtists artists={list} />}

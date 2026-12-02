@@ -19,6 +19,7 @@ import HistoryItem from '~/components/item/HistoryItem'
 import size from '~/styles/size'
 import SectionTitle from '~/components/SectionTitle'
 import CodaResults from '~/components/CodaResults'
+import DowntifyResults from '~/components/DowntifyResults'
 import ScreenBackground from '~/components/ScreenBackground'
 
 const STATES = {
@@ -113,6 +114,7 @@ const SearchResult = ({ state, query, results, history, setHistory, setQuery, ad
 					textAlign: 'center',
 				}}>{t('No results')}</Text>
 				<CodaResults query={query} onDownloaded={refresh} />
+				<DowntifyResults query={query} onDownloaded={refresh} />
 			</>
 		)
 		else if (results) return (
@@ -154,6 +156,7 @@ const SearchResult = ({ state, query, results, history, setHistory, setQuery, ad
 					</>
 				}
 				<CodaResults query={query} onDownloaded={refresh} />
+				<DowntifyResults query={query} onDownloaded={refresh} />
 			</>)
 	} else if (state === STATES.API_ERROR) return (
 		<Text style={{

@@ -1,6 +1,7 @@
 import React from 'react'
 
 import { getApi } from '~/utils/api'
+import { recordTrackListen } from '~/utils/accountSync'
 import { urlCover, urlStream } from '~/utils/url'
 import UPNP from '~/utils/remote/upnp'
 import UpnpEvent, { Events } from '~/utils/remote/upnpEvents'
@@ -23,6 +24,8 @@ const useEvent = (song, songDispatch, nextSong) => {
 		events.push(UpnpEvent.addListener(Events.TRACK_ENDED, async () => {
 			if (!global.song?.queue?.length) return
 			getApi(global.config, 'scrobble', { id: global.song.songInfo.id, submission: true })
+				.catch(() => { })
+			recordTrackListen({ song: global.song.songInfo, playedAt: Date.now() })
 				.catch(() => { })
 			if (global.song.actionEndOfSong === 'repeat') {
 				loadSong(global.config, global.song.queue, global.song.index)

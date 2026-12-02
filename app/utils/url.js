@@ -1,5 +1,13 @@
 export const CLIENT_NAME = 'vici'
 
+const LOCAL_HOST = /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|\[[0-9a-f:]+\]|[^/:]+\.(local|lan|home)(?=[:/]|$))/i
+
+export const normalizeServerUrl = (value) => {
+	const address = String(value || '').trim().replace(/\/+$/, '')
+	if (!address || /^https?:\/\//i.test(address)) return address
+	return `${LOCAL_HOST.test(address) ? 'http' : 'https'}://${address}`
+}
+
 export const withClientName = (query) => String(query || '').replace(/(^|&)c=castafiore(?=&|$)/, `$1c=${CLIENT_NAME}`)
 
 const getUrl = (config, path, query = '') => {

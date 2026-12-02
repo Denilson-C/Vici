@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next'
 import { localeLang } from '~/i18next/utils'
 import logger from '~/utils/logger'
 import { CLIENT_NAME, withClientName } from '~/utils/url'
+import { loadAccountSync, syncHistoryNow } from '~/utils/accountSync'
 
 const SettingsContext = React.createContext()
 const SetSettingsContext = React.createContext()
@@ -26,6 +27,9 @@ export const SettingsProvider = ({ children }) => {
 			setSettings(data)
 			setReady(true)
 		})
+		loadAccountSync()
+			.then(() => syncHistoryNow())
+			.catch(() => { })
 	}, [])
 
 	const saveSettings = React.useCallback((newSettings) => {
@@ -94,6 +98,7 @@ export const defaultSettings = {
 	homeOrderV2: [
 		{ id: 'week-activity', enable: false },
 		{ id: 'last-queue', enable: false },
+		{ id: 'listening-history', enable: true },
 		{ id: 'favorited-artist', enable: true },
 		{ id: 'genre', enable: false },
 		{ id: 'radio', enable: false },
@@ -107,6 +112,16 @@ export const defaultSettings = {
 	],
 	listenBrainzUser: '',
 	coda: { url: '', token: '' },
+	downtify: {
+		url: '',
+		token: '',
+		username: '',
+		role: '',
+		deviceId: '',
+		deviceName: '',
+		serverId: '',
+		serverName: '',
+	},
 	sizeOfList: 15,
 	scrollHelper: false,
 	theme: 'vici',
@@ -149,6 +164,16 @@ export const homeSections = [
 		path: 'getPlayQueue',
 		query: '',
 		getInfo: (json, setList) => setList(json?.playQueue),
+	},
+	{
+		icon: 'history',
+		id: 'listening-history',
+		title: 'Listening History',
+		type: 'history',
+		isShowAll: false,
+		path: '',
+		query: '',
+		getInfo: () => { },
 	},
 	{
 		icon: 'user',
@@ -268,7 +293,7 @@ const getSettings = async () => {
 		if (data.homeOrderV2 && data?.homeOrderV2?.length !== defaultSettings.homeOrderV2.length) {
 			defaultSettings.homeOrderV2.forEach((section) => {
 				if (!data.homeOrderV2.some((s) => s.id === section.id)) {
-					data.homeOrderV2.push({ ...section, enable: false })
+					data.homeOrderV2.push({ ...section, enable: section.id === 'listening-history' })
 				}
 			})
 		}
@@ -322,4 +347,8 @@ const useGlobalSettings = (settings) => {
 	React.useEffect(() => {
 		global.repeatQueue = settings.repeatQueue
 	}, [settings.repeatQueue])
+
+	React.useEffect(() => {
+		global.downtify = settings.downtify
+	}, [settings.downtify])
 }

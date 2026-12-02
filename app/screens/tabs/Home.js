@@ -144,6 +144,13 @@ const Home = () => {
 				</OfflineToggle>
 				<View style={{ flexDirection: 'row', alignItems: 'center' }}>
 					<IconButton
+						icon="history"
+						size={size.icon.tiny}
+						color={theme.primaryText}
+						style={{ paddingHorizontal: 10, paddingVertical: 5 }}
+						onPress={() => navigation.navigate('ListeningHistory')}
+					/>
+					<IconButton
 						icon="random"
 						size={size.icon.tiny}
 						color={theme.primaryText}
